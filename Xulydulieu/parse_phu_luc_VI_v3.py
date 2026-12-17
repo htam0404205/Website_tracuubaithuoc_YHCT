@@ -2,8 +2,8 @@ from pathlib import Path
 import re
 import pandas as pd
 
-RAW = Path("data/official/processed/phu_luc_VI_tables_raw.csv")
-OUT_DIR = Path("data/official/processed")
+OUT_DIR = Path(__file__).resolve().parents[1] / "csdl_yhct" / "qd3080" / "processed"
+RAW = OUT_DIR / "phu_luc_VI_tables_raw.csv"
 OUT = OUT_DIR / "bai_thuoc_byt_qd3080_v3.csv"
 AUDIT = OUT_DIR / "bai_thuoc_phu_luc_VI_placeholder_audit.csv"
 REPORT = OUT_DIR / "bai_thuoc_byt_qd3080_v3_validation.txt"

@@ -27,6 +27,7 @@
                 <div class="topbar">
                     <div>
                         <h1 class="page-title serif">Đối chiếu thành phần</h1>
+                        <a th:href="@{/admin/lien-ket}">Về danh sách bài thuốc</a>
                         <p class="page-subtitle">Kiểm tra tên gốc và quản lý liên kết giữa thành phần bài thuốc với danh
                             mục vị thuốc.</p>
                     </div>
@@ -34,7 +35,7 @@
 
                 <div class="notice notice-warn" style="margin-bottom:16px;">
                     <strong>⚠ Không tự động gán mã khi chưa có căn cứ phù hợp</strong><br>
-                    Với thành phần chưa khớp, luôn giữ nguyên tên gốc và trạng thái "Chưa tìm thấy".
+                    Giữ nguyên tên thành phần gốc khi đối chiếu với danh mục.
                 </div>
 
                 <div style="display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start;">
@@ -42,25 +43,31 @@
                     <div class="panel">
                         <div class="table-panel-head">
                             <div style="display:flex;gap:12px;align-items:center;">
-                                <span style="font-size:.88rem;font-weight:600;"
-                                    th:text="'Tất cả ' + ${#numbers.formatInteger(page.totalElements,1,'POINT')}">Tất cả
-                                    2.564</span>
-                                <a th:href="@{/admin/lien-ket(filter='not-found')}"
-                                    style="font-size:.82rem;color:var(--muted);text-decoration:underline;">Chưa tìm
+                                <a th:href="@{/admin/lien-ket(keyword=${keyword},filter='review',size=${size})}"
+                                   th:style="${filter == 'review' ? 'font-weight:600;' : ''}">Chờ duyệt</a>
+                                <a th:href="@{/admin/lien-ket(keyword=${keyword},filter='all',size=${size})}"
+                                   th:style="${filter == 'all' ? 'font-size:.88rem;font-weight:600;color:var(--green);text-decoration:none;' : 'font-size:.82rem;color:var(--muted);text-decoration:underline;'}"
+                                   >Tất cả</a>
+                                <a th:href="@{/admin/lien-ket(keyword=${keyword},filter='not-found',size=${size})}"
+                                   th:style="${filter == 'not-found' ? 'font-size:.86rem;font-weight:600;color:var(--green);text-decoration:none;' : 'font-size:.82rem;color:var(--muted);text-decoration:underline;'}">Chưa tìm
                                     thấy</a>
-                                <a th:href="@{/admin/lien-ket(filter='matched')}"
-                                    style="font-size:.82rem;color:var(--muted);text-decoration:underline;">Đã khớp</a>
+                                <a th:href="@{/admin/lien-ket(keyword=${keyword},filter='matched',size=${size})}"
+                                   th:style="${filter == 'matched' ? 'font-size:.86rem;font-weight:600;color:var(--green);text-decoration:none;' : 'font-size:.82rem;color:var(--muted);text-decoration:underline;'}">Đã khớp</a>
                             </div>
                         </div>
+                        <p class="muted" style="margin:0;padding:10px 14px;"
+                           th:if="${filter == 'review'}">
+                            Chỉ hiện thành phần chờ duyệt. Chọn Tất cả để xem đủ các vị trí trong bài.
+                        </p>
 
                         <form class="toolbar" th:action="@{/admin/lien-ket}" method="get"
                             style="padding:12px 14px;border-bottom:1px solid var(--line);">
+                            <input type="hidden" name="filter" th:value="${filter}">
+                            <input type="hidden" name="size" th:value="${size}">
                             <input type="text" name="keyword" th:value="${keyword}"
-                                placeholder="Tìm tên thành phần hoặc mã bài thuốc">
-                            <select name="baiThuocId">
-                                <option value="">Tất cả bài thuốc</option>
-                            </select>
+                                placeholder="Tìm thành phần, tên hoặc mã bài thuốc">
                             <button type="submit" class="btn btn-ghost" style="padding:8px 14px;">Tìm</button>
+                            <a th:href="@{/admin/lien-ket(filter=${filter},size=${size})}" class="btn btn-ghost" style="padding:8px 14px;">Đặt lại</a>
                         </form>
 
                         <table>
@@ -76,10 +83,11 @@
                                 <tr th:each="tp : ${page.content}" th:data-id="${tp.id}" th:data-tengoc="${tp.tenGoc}"
                                     th:data-vitri="${tp.viTri}" th:data-baithuoc="${tp.baiThuoc.maBaiThuoc}"
                                     th:data-vithuoc="${tp.viThuoc != null ? tp.viThuoc.tenViThuoc : ''}"
-                                    th:data-trangthai="${tp.viThuoc != null ? 'Đã khớp' : 'Chưa tìm thấy'}"
+                                    th:data-trangthai="${tp.viThuoc != null ? 'Đã khớp' : (tp.trangThai == 'REVIEW' ? 'Chờ duyệt' : 'Chưa tìm thấy')}"
                                     onclick="selectRow(this)" style="cursor:pointer;">
                                     <td>
-                                        <strong th:text="${tp.tenGoc}">Chích thảo</strong>
+                                        <button type="button" class="btn btn-ghost"
+                                                th:text="'Chọn · ' + ${tp.tenGoc}">Chọn</button>
                                         <div class="muted" style="font-size:.76rem;" th:text="'Vị trí ' + ${tp.viTri}">
                                             Vị trí 4</div>
                                     </td>
@@ -93,39 +101,17 @@
                                     <td>
                                         <span class="badge"
                                             th:classappend="${tp.viThuoc != null ? 'badge-ok' : 'badge-warn'}"
-                                            th:text="${tp.viThuoc != null ? '✓ Đã khớp' : 'Chưa tìm thấy'}">Chưa tìm
+                                            th:text="${tp.viThuoc != null ? '✓ Đã khớp' : (tp.trangThai == 'REVIEW' ? 'Chờ duyệt' : 'Chưa tìm thấy')}">Chưa tìm
                                             thấy</span>
                                     </td>
                                 </tr>
                                 <tr th:if="${page.totalElements == 0}">
-                                    <td colspan="4" class="muted" style="text-align:center;padding:28px;">Tất cả thành
-                                        phần đã được liên kết.</td>
+                                    <td colspan="4" class="muted" style="text-align:center;padding:28px;">Không có thành phần phù hợp.</td>
                                 </tr>
                             </tbody>
                         </table>
 
-                        <div class="table-footer"
-                            style="display:flex;justify-content:space-between;align-items:center;">
-                            <span
-                                th:text="'Hiển thị 1–' + ${page.numberOfElements} + ' trong ' + ${#numbers.formatInteger(page.totalElements,1,'POINT')} + ' thành phần'">1
-                                / 428</span>
-                            <nav th:if="${page.totalPages > 1}">
-                                <ul class="pager" style="margin:0;">
-                                    <li th:if="${page.hasPrevious()}">
-                                        <a th:href="@{/admin/lien-ket(keyword=${keyword},page=${page.number-1})}">‹</a>
-                                    </li>
-                                    <li th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
-                                        th:classappend="${i == page.number} ? 'active'"
-                                        th:if="${i == 0 or i == page.totalPages - 1 or (i >= page.number - 1 and i <= page.number + 1)}">
-                                        <a th:text="${i + 1}"
-                                            th:href="@{/admin/lien-ket(keyword=${keyword},page=${i})}"></a>
-                                    </li>
-                                    <li th:if="${page.hasNext()}">
-                                        <a th:href="@{/admin/lien-ket(keyword=${keyword},page=${page.number+1})}">›</a>
-                                    </li>
-                                </ul>
-                            </nav>
-                        </div>
+                        <div th:replace="~{fragments/public :: paginationBar(${page}, ${size}, '')}"></div>
                     </div>
 
                     <!-- Panel Chi tiết đối chiếu -->
@@ -145,7 +131,7 @@
                         </div>
 
                         <div style="background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;"
-                            id="detail-nguon" style="display:none;">
+                            id="detail-nguon" hidden>
                             <div
                                 style="display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--muted);">
                                 <span>📄</span>
@@ -156,21 +142,24 @@
                         <div style="margin-bottom:12px;">
                             <p style="font-size:.8rem;color:var(--muted);margin:0 0 8px;">Vị thuốc liên kết</p>
                             <form th:action="@{/admin/lien-ket/{id}(id=0)}" method="post" id="gan-form">
+                                <input type="hidden" name="keyword" th:value="${keyword}">
+                                <input type="hidden" name="filter" th:value="${filter}">
                                 <input type="hidden" name="page" th:value="${page.number}">
+                                <input type="hidden" name="size" th:value="${size}">
                                 <input type="text" name="tenViThuoc" list="ds-vithuoc"
                                     placeholder="Tìm theo tên hoặc mã vị thuốc"
                                     style="width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:.88rem;font-family:var(--sans);margin-bottom:8px;">
                                 <datalist id="ds-vithuoc">
-                                    <option th:each="v : ${viThuocList}" th:value="${v.tenViThuoc}"></option>
+                                    <option th:each="ten : ${viThuocNames}" th:value="${ten}"></option>
                                 </datalist>
                                 <div style="display:flex;gap:8px;">
                                     <button type="submit" class="btn btn-ghost btn-block" style="font-size:.84rem;"
-                                        disabled>Chọn vị thuốc để xác nhận liên kết</button>
+                                        disabled>Chọn một dòng thành phần trước</button>
                                 </div>
                             </form>
                         </div>
-                        <button type="button" class="btn btn-ghost btn-block"
-                            style="font-size:.82rem;color:var(--muted);">Giữ trạng thái chưa đối chiếu</button>
+                        <button type="button" id="btn-giu-chua-doi-chieu" class="btn btn-ghost btn-block"
+                            style="font-size:.82rem;color:var(--muted);" disabled>Giữ trạng thái chưa đối chiếu</button>
                     </div>
                 </div>
                 <p style="font-size:.74rem;color:var(--muted);margin-top:8px;">Các bản ghi trên màn hình là dữ liệu minh
@@ -204,6 +193,15 @@
             btn.disabled = false;
             btn.className = 'btn btn-primary btn-block';
             btn.textContent = 'Xác nhận liên kết';
+
+            const keepBtn = document.getElementById('btn-giu-chua-doi-chieu');
+            if (keepBtn) {
+                keepBtn.disabled = false;
+                keepBtn.onclick = () => {
+                    input.value = '';
+                    form.submit();
+                };
+            }
         }
     </script>
 </body>

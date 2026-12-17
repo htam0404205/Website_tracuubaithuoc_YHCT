@@ -24,11 +24,13 @@ public class TrangChuController {
             @RequestParam(defaultValue = "") String thanhPhan,
             @RequestParam(defaultValue = "ten") String sort,
             @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
             Model model) {
 
-        Page<BaiThuocThe> trang = service.khamPha(q, benhDanh, theLamSang, thanhPhan, sort, page);
+        int pageSize = TraCuuService.chuanHoaKichThuocTrang(size);
+        Page<BaiThuocThe> trang = service.khamPha(q, benhDanh, theLamSang, thanhPhan, sort, page, pageSize);
 
-        model.addAttribute("soBaiThuoc", service.demBaiThuoc());
+        model.addAttribute("soBaiThuoc", service.demBaiThuocCongKhai());
         model.addAttribute("soViThuoc", service.demViThuoc());
         model.addAttribute("soThanhPhan", service.demThanhPhan());
 
@@ -37,6 +39,7 @@ public class TrangChuController {
         model.addAttribute("theLamSang", theLamSang);
         model.addAttribute("thanhPhan", thanhPhan);
         model.addAttribute("sort", sort);
+        model.addAttribute("size", pageSize);
         model.addAttribute("dsBenhDanh", service.luaChonBenhDanh());
         model.addAttribute("dsTheLamSang", service.luaChonTheLamSang());
 

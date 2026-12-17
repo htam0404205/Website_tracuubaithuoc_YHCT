@@ -31,7 +31,8 @@
                             th:text="'Mã dược liệu: ' + ${viThuoc.maDuocLieu}"></span>
                     </div>
                 </div>
-                <div class="hero-visual small" aria-hidden="true"></div>
+                <div class="hero-visual small" aria-hidden="true"
+                     th:style="'background: url(/images/vithuoc/' + ${viThuoc.id} + '.jpg) center / cover no-repeat, url(/images/vithuoc/default-herb.jpg) center / cover no-repeat; border-radius: 12px;'"></div>
             </div>
         </div>
 
@@ -91,13 +92,13 @@
                             <h3><a th:href="@{/bai-thuoc/{id}(id=${bt.id()})}" th:text="${bt.tenBaiThuoc()}">Tứ quân tử
                                     thang</a></h3>
                             <p class="meta">
-                                <span class="badge" th:text="${bt.benhDanh()}"></span>
-                                <span class="muted" th:text="${bt.theLamSang()}"></span>
+                                <span class="badge" th:if="${bt.benhDanh() != null}" th:text="${bt.benhDanh()}"></span>
+                                <span class="muted" th:if="${bt.theLamSang() != null}" th:text="${bt.theLamSang()}"></span>
                             </p>
                         </article>
                     </div>
                     <p class="empty" th:if="${#lists.isEmpty(baiThuocList)}">
-                        Chưa có bài thuốc nào trong hệ thống dùng vị thuốc này.
+                        Chưa có bài thuốc nào được liên kết với vị thuốc này trong danh mục.
                     </p>
                 </section>
 

@@ -12,6 +12,7 @@ public record BaiThuocChiTiet(
         String maTheLamSang,
         String tenTheLamSang,
         List<ThanhPhanDong> thanhPhan,
+        String thanhPhanNguyenVan,
         boolean coNguon,
         String nguonSoHieu,
         String nguonTen,

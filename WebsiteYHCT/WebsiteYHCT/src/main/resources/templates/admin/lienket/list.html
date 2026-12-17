@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Thành phần bài thuốc')}"></head>
+<body>
+<style>
+    .component-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 16px 20px; }
+    .component-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 0 1 360px; min-width: min(100%, 220px); }
+    .component-search label { font-size: .82rem; font-weight: 600; }
+    .component-search input { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; }
+    .component-search input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .component-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .component-actions .btn { min-height: 44px; }
+</style>
+<div class="app-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('lienket')}"></aside>
+    <main class="main">
+        <div class="main-content">
+            <div class="topbar">
+                <h1 class="page-title serif">Thành phần bài thuốc</h1>
+                <a class="btn btn-ghost" th:href="@{/admin/lien-ket(filter='review')}">Rà soát mã vị</a>
+            </div>
+            <div class="panel">
+                <form class="component-toolbar" th:action="@{/admin/lien-ket}" method="get">
+                    <div class="component-search">
+                        <label for="keyword">Tên hoặc mã bài thuốc</label>
+                        <input type="search" id="keyword" name="keyword" th:value="${keyword}">
+                    </div>
+                    <input type="hidden" name="size" th:value="${size}">
+                    <div class="component-actions">
+                        <button type="submit" class="btn btn-primary">Tìm bài</button>
+                        <a class="btn btn-ghost" th:href="@{/admin/lien-ket}">Đặt lại</a>
+                    </div>
+                </form>
+                <table>
+                    <thead><tr><th>Tên bài thuốc</th><th>Mã bài</th><th>Số thành phần</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                        <tr th:each="bai : ${page.content}">
+                            <td th:text="${bai.tenBaiThuoc}"></td>
+                            <td th:text="${bai.maBaiThuoc}"></td>
+                            <td th:with="so=${soThanhPhan.getOrDefault(bai.id, 0)}"
+                                th:text="${so > 0 ? so : (!#strings.isEmpty(#strings.trim(bai.thanhPhanNguyenVan)) ? 'Văn bản nguồn' : 'Chưa có thành phần')}"></td>
+                            <td><a class="btn btn-ghost" th:href="@{/admin/bai-thuoc/{id}/edit(id=${bai.id})} + '#thanh-phan'">Sửa thành phần</a></td>
+                        </tr>
+                        <tr th:if="${page.empty}"><td colspan="4">Không tìm thấy bài thuốc.</td></tr>
+                    </tbody>
+                </table>
+                <div th:replace="~{fragments/public :: paginationBar(${page}, ${size}, '')}"></div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

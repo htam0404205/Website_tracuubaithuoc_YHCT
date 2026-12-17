@@ -1,6 +1,12 @@
+from argparse import ArgumentParser
+from pathlib import Path
+
 import pandas as pd
 
-file = "data/official/processed/bai_thuoc_vi_thuoc_FINAL_v5_mapping.csv"
+DATA = Path(__file__).resolve().parents[1] / "csdl_yhct"
+parser = ArgumentParser(description="Thống kê chất lượng bảng liên kết bài thuốc – vị thuốc.")
+parser.add_argument("mapping", nargs="?", type=Path, default=DATA / "mapping.csv")
+file = parser.parse_args().mapping
 
 df = pd.read_csv(file, dtype=str).fillna("")
 

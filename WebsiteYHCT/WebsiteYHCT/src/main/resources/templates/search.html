@@ -10,6 +10,7 @@
         <div class="container">
             <h1 class="serif" th:text="${type == 'vithuoc'} ? 'Tra cứu vị thuốc' : 'Tra cứu bài thuốc'">Tra cứu</h1>
             <form class="search-box" th:action="@{/search}" method="get" role="search" style="max-width:640px;">
+                <input type="hidden" name="size" th:value="${size}">
                 <select name="type" aria-label="Loại tra cứu"
                     style="border:0;padding:8px 10px;background:transparent;font-family:var(--sans);color:var(--muted);font-size:.88rem;">
                     <option value="baithuoc" th:selected="${type == 'baithuoc'}">Bài thuốc</option>
@@ -23,9 +24,9 @@
 
     <main class="container page">
         <div class="search-tabs">
-            <a th:href="@{/search(type='baithuoc',q=${q})}" th:classappend="${type == 'baithuoc'} ? 'active'">Bài
+            <a th:href="@{/search(type='baithuoc',q=${q},size=${size})}" th:classappend="${type == 'baithuoc'} ? 'active'">Bài
                 thuốc</a>
-            <a th:href="@{/search(type='vithuoc',q=${q})}" th:classappend="${type == 'vithuoc'}  ? 'active'">Vị
+            <a th:href="@{/search(type='vithuoc',q=${q},size=${size})}" th:classappend="${type == 'vithuoc'}  ? 'active'">Vị
                 thuốc</a>
         </div>
 
@@ -39,8 +40,8 @@
             <article class="result" th:each="bt : ${page.content}">
                 <h3><a th:href="@{/bai-thuoc/{id}(id=${bt.id()})}" th:text="${bt.tenBaiThuoc()}">Tên bài thuốc</a></h3>
                 <p class="meta">
-                    <span class="badge" th:text="${bt.benhDanh()}"></span>
-                    <span class="muted" th:text="${bt.theLamSang()}"></span>
+                    <span class="badge" th:if="${bt.benhDanh() != null}" th:text="${bt.benhDanh()}"></span>
+                    <span class="muted" th:if="${bt.theLamSang() != null}" th:text="${bt.theLamSang()}"></span>
                 </p>
                 <p class="snippet" th:if="${bt.maBaiThuoc() != null}" th:text="'Mã bài thuốc: ' + ${bt.maBaiThuoc()}">
                 </p>
@@ -67,19 +68,7 @@
             <span th:if="${type == 'vithuoc'}">Thử tìm không dấu hoặc tên khoa học.</span>
         </div>
 
-        <nav class="pager" th:if="${page.totalPages > 1}" aria-label="Phân trang"
-            style="margin-top:24px;list-style:none;padding:0;display:flex;gap:6px;justify-content:center;">
-            <li th:if="${page.hasPrevious()}">
-                <a th:href="@{/search(type=${type},q=${q},page=${page.number - 1})}">‹</a>
-            </li>
-            <li th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
-                th:classappend="${i == page.number} ? 'active'">
-                <a th:text="${i + 1}" th:href="@{/search(type=${type},q=${q},page=${i})}"></a>
-            </li>
-            <li th:if="${page.hasNext()}">
-                <a th:href="@{/search(type=${type},q=${q},page=${page.number + 1})}">›</a>
-            </li>
-        </nav>
+        <div th:replace="~{fragments/public :: paginationBar(${page}, ${size}, '')}"></div>
     </main>
 
     <footer th:replace="~{fragments/public :: footer}"></footer>

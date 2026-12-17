@@ -3,7 +3,7 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' | Bản Thảo — Tra cứu bài thuốc YHCT'">Bản Thảo</title>
+    <title th:text="${title} + ' | Tra cứu bài thuốc cổ truyền'">Tra cứu bài thuốc cổ truyền</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Lora:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
@@ -13,10 +13,10 @@
 <header th:fragment="header(active)" class="site-header">
     <div class="container bar">
         <a th:href="@{/}" class="brand">
-            <div class="logo">B</div>
+            <div class="logo">📖</div>
             <div>
-                <strong>Bản Thảo</strong>
-                <small>Tra cứu bài thuốc cổ truyền</small>
+                <strong style="text-transform:uppercase;letter-spacing:0.02em;">Tra cứu bài thuốc cổ truyền</strong>
+                <small>Thư viện y học cổ truyền</small>
             </div>
         </a>
         <nav aria-label="Điều hướng chính">
@@ -24,22 +24,89 @@
             <a th:href="@{/vi-thuoc}" th:classappend="${active == 'vithuoc'} ? 'active'">Vị thuốc</a>
             <a th:href="@{/nguon-du-lieu}" th:classappend="${active == 'nguon'} ? 'active'">Nguồn dữ liệu</a>
             <a th:href="@{/ve-thu-vien}" th:classappend="${active == 'about'} ? 'active'">Về thư viện</a>
-            <a th:href="@{/admin}" class="btn-admin">Đăng nhập quản trị</a>
         </nav>
     </div>
 </header>
 
-<div th:fragment="disclaimer" class="notice" role="note">
-    Thông tin chỉ mang tính tham khảo học tập và nghiên cứu, không thay thế chẩn đoán và chỉ định của thầy thuốc.
-    Không tự ý dùng bài thuốc khi chưa có tư vấn chuyên môn.
+<div th:fragment="disclaimer" class="disclaimer-callout" role="note">
+    <div class="disclaimer-callout__inner">
+        <h3 class="disclaimer-callout__title">Tra cứu để hiểu, không thay thế điều trị.</h3>
+        <p class="disclaimer-callout__desc">Thông tin chỉ phục vụ học tập và nghiên cứu, không thay thế chẩn đoán, chỉ định hay tư vấn của thầy thuốc. Không tự ý sử dụng bất kỳ bài thuốc nào.</p>
+    </div>
+</div>
+
+<!-- Thanh phân trang chuẩn (10 / 20 / 50 / 100) -->
+<div th:fragment="paginationBar(pageObj, pageSize, anchor)" class="pagination-bar" th:if="${pageObj != null and pageObj.totalElements > 0}">
+    <div class="pg-left">
+        Tổng cộng: <strong th:text="${#numbers.formatInteger(pageObj.totalElements, 1, 'POINT')}">0</strong> dòng
+    </div>
+    <div class="pg-right">
+        <span class="pg-label">Số hàng trên mỗi trang</span>
+        <select class="pg-size-select" th:attr="data-anchor=${anchor}" onchange="yhctChangePageSize(this)">
+            <th:block th:if="${anchor == 'kham-pha-vi-thuoc'}">
+                <option value="12" th:selected="${pageSize == 12}">12</option>
+                <option value="24" th:selected="${pageSize == 24}">24</option>
+                <option value="48" th:selected="${pageSize == 48}">48</option>
+                <option value="96" th:selected="${pageSize == 96}">96</option>
+            </th:block>
+            <th:block th:unless="${anchor == 'kham-pha-vi-thuoc'}">
+                <option value="10" th:selected="${pageSize == 10}">10</option>
+                <option value="20" th:selected="${pageSize == 20}">20</option>
+                <option value="50" th:selected="${pageSize == 50}">50</option>
+                <option value="100" th:selected="${pageSize == 100}">100</option>
+            </th:block>
+        </select>
+        <span class="pg-info">
+            Trang <strong th:text="${pageObj.totalPages == 0 ? 1 : pageObj.number + 1}">1</strong>
+            trên <strong th:text="${pageObj.totalPages == 0 ? 1 : pageObj.totalPages}">1</strong>
+        </span>
+        <div class="pg-buttons">
+            <button type="button" class="pg-btn" title="Trang đầu"
+                    th:disabled="${!pageObj.hasPrevious()}"
+                    th:attr="data-page=0,data-anchor=${anchor}"
+                    onclick="yhctGoToPage(this)">«</button>
+            <button type="button" class="pg-btn" title="Trang trước"
+                    th:disabled="${!pageObj.hasPrevious()}"
+                    th:attr="data-page=${pageObj.number - 1},data-anchor=${anchor}"
+                    onclick="yhctGoToPage(this)">‹</button>
+            <button type="button" class="pg-btn" title="Trang sau"
+                    th:disabled="${!pageObj.hasNext()}"
+                    th:attr="data-page=${pageObj.number + 1},data-anchor=${anchor}"
+                    onclick="yhctGoToPage(this)">›</button>
+            <button type="button" class="pg-btn" title="Trang cuối"
+                    th:disabled="${!pageObj.hasNext()}"
+                    th:attr="data-page=${pageObj.totalPages - 1},data-anchor=${anchor}"
+                    onclick="yhctGoToPage(this)">»</button>
+        </div>
+    </div>
+    <script>
+        if (!window.yhctGoToPage) {
+            window.yhctGoToPage = function (btn) {
+                const params = new URLSearchParams(window.location.search);
+                params.set('page', btn.getAttribute('data-page'));
+                const bar = btn.closest('.pagination-bar');
+                const sel = bar ? bar.querySelector('.pg-size-select') : null;
+                if (sel) params.set('size', sel.value);
+                const anchor = btn.getAttribute('data-anchor');
+                window.location.href = window.location.pathname + '?' + params.toString() + (anchor ? '#' + anchor : '');
+            };
+            window.yhctChangePageSize = function (sel) {
+                const params = new URLSearchParams(window.location.search);
+                params.set('size', sel.value);
+                params.set('page', '0');
+                const anchor = sel.getAttribute('data-anchor');
+                window.location.href = window.location.pathname + '?' + params.toString() + (anchor ? '#' + anchor : '');
+            };
+        }
+    </script>
 </div>
 
 <footer th:fragment="footer" class="site-footer">
     <div class="container">
         <div class="foot-grid">
             <div>
-                <p class="foot-brand">Bản Thảo</p>
-                <p class="foot-sub">Lưu giữ tri thức · Không thay nguyên cứu</p>
+                <p class="foot-brand" style="text-transform:uppercase;">Tra cứu bài thuốc cổ truyền</p>
+                <p class="foot-sub">Lưu giữ tri thức · Đồng hành nghiên cứu</p>
             </div>
             <nav class="foot-nav" aria-label="Footer">
                 <a th:href="@{/}">Bài thuốc</a>
@@ -49,7 +116,7 @@
             </nav>
         </div>
         <div class="foot-bottom">
-            <span>© 2026 Bản Thảo · Tra cứu y học cổ truyền</span>
+            <span>© 2026 Thư viện y học cổ truyền</span>
             <span>Bản thiết kế giao diện · Nội dung hỗ trợ minh họa</span>
         </div>
     </div>

@@ -25,7 +25,7 @@ import ssl
 from requests.adapters import HTTPAdapter
 from urllib3.poolmanager import PoolManager
 
-BASE = Path("data") / "official"
+BASE = Path(__file__).resolve().parents[1] / "csdl_yhct" / "qd3080"
 RAW = BASE / "raw"
 OUT = BASE / "processed"
 RAW.mkdir(parents=True, exist_ok=True)
@@ -37,8 +37,8 @@ URL_VI = "https://ydct.moh.gov.vn/static/files/uploads/3db67f925f5b27e505c035a6d
 PDF_V = RAW / "QD3080_PhuLucV.pdf"
 PDF_VI = RAW / "QD3080_PhuLucVI.pdf"
 
-OUT_V = OUT / "vi_thuoc_byt_qd3080.csv"
-OUT_B = OUT / "bai_thuoc_byt_qd3080.csv"
+OUT_V = OUT / "vi_thuoc.csv"
+OUT_B = OUT / "bai_thuoc.csv"
 OUT_RAW_V = OUT / "phu_luc_V_tables_raw.csv"
 OUT_RAW_B = OUT / "phu_luc_VI_tables_raw.csv"
 REPORT = OUT / "official_dataset_validation.txt"

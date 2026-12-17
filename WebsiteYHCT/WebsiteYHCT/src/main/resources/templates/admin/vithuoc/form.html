@@ -29,8 +29,23 @@
             </div>
 
             <div class="form-panel" style="max-width:720px;">
-                <form th:action="@{/admin/vi-thuoc}" th:object="${form}" method="post">
+                <form th:action="@{/admin/vi-thuoc}" th:object="${form}" method="post" enctype="multipart/form-data">
                     <input type="hidden" th:field="*{maDungChung}">
+
+                    <div class="field" style="margin-bottom:18px;">
+                        <label>Hình ảnh vị thuốc</label>
+                        <div style="display:flex;gap:16px;align-items:center;margin-top:6px;">
+                            <img id="previewImg"
+                                 th:src="*{maDungChung != null ? '/images/vithuoc/' + maDungChung + '.jpg?v=' + #dates.createNow().time : '/images/vithuoc/default-herb.jpg'}"
+                                 onerror="this.onerror=null;this.src='/images/vithuoc/default-herb.jpg';"
+                                 style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line);background:var(--cream);"
+                                 alt="Ảnh minh họa">
+                            <div style="flex:1;">
+                                <input type="file" id="hinhAnhFile" name="hinhAnhFile" accept="image/jpeg,image/png" style="padding:6px;font-size:0.85rem;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%;">
+                                <p class="hint" style="margin:4px 0 0;font-size:0.76rem;color:var(--muted);">Chọn ảnh JPG/PNG minh họa cho vị thuốc. Ảnh sẽ tự động hiển thị ngay sau khi lưu.</p>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="form-grid-2">
                         <div class="field required">
@@ -70,5 +85,18 @@
         </div>
     </main>
 </div>
+<script>
+    const fileInput = document.getElementById('hinhAnhFile');
+    const previewImg = document.getElementById('previewImg');
+    if (fileInput && previewImg) {
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => { previewImg.src = ev.target.result; };
+            reader.readAsDataURL(file);
+        });
+    }
+</script>
 </body>
 </html>

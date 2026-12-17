@@ -1,10 +1,12 @@
+from argparse import ArgumentParser
 from pathlib import Path
 import pandas as pd
-import re
 
-BASE = Path("data/official/processed")
+BASE = Path(__file__).resolve().parents[1] / "csdl_yhct" / "qd3080" / "processed"
 
-SRC = BASE / "bai_thuoc_vi_thuoc_FINAL_v2_mapping.csv"
+parser = ArgumentParser(description="Áp dụng các sửa đổi đã đối chiếu cho bảng liên kết.")
+parser.add_argument("mapping", nargs="?", type=Path, default=BASE / "bai_thuoc_vi_thuoc_FINAL_mapping.csv")
+SRC = parser.parse_args().mapping
 
 OUT = BASE / "bai_thuoc_vi_thuoc_FINAL_v5_mapping.csv"
 AUDIT = BASE / "review_apply_V5_fix_audit.csv"
@@ -64,6 +66,7 @@ for idx, row in df.iterrows():
 
 
 
+BASE.mkdir(parents=True, exist_ok=True)
 df.to_csv(
     OUT,
     index=False,

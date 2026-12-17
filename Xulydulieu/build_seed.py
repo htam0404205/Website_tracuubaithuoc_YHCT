@@ -4,11 +4,20 @@ build_seed.py - Làm sạch 3 file CSV của Bộ Y tế và sinh script 02_seed
 Cách chạy:  python build_seed.py <thư mục chứa 3 file csv> <thư mục xuất>
 Cần:        pip install pandas
 """
-import re, sys, unicodedata, datetime, pathlib
+from argparse import ArgumentParser
+import re, unicodedata, datetime, pathlib
 import pandas as pd
 
-SRC = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
-OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ".")
+DATA = pathlib.Path(__file__).resolve().parents[1] / "csdl_yhct"
+parser = ArgumentParser(description="Sinh SQL từ danh mục bài thuốc, vị thuốc và bảng liên kết.")
+parser.add_argument("source", nargs="?", type=pathlib.Path, default=DATA)
+parser.add_argument("output", nargs="?", type=pathlib.Path, default=DATA / "qd3080" / "seed")
+parser.add_argument("--bai-thuoc", type=pathlib.Path)
+parser.add_argument("--vi-thuoc", type=pathlib.Path)
+parser.add_argument("--mapping", type=pathlib.Path)
+args = parser.parse_args()
+SRC = args.source
+OUT = args.output
 log = []          # nội dung báo cáo làm sạch
 
 def nfc(s): return unicodedata.normalize("NFC", s)
@@ -40,9 +49,9 @@ def clean_entry(cell, code):
         if match: return CODE_TAIL.sub("", match[0]).strip()
     return CODE_TAIL.sub("", s).strip()
 
-bt = pd.read_csv(SRC / "bai_thuoc.csv")
-vt = pd.read_csv(SRC / "vi_thuoc.csv")
-mp = pd.read_csv(SRC / "mapping.csv")
+bt = pd.read_csv(args.bai_thuoc or SRC / "bai_thuoc.csv")
+vt = pd.read_csv(args.vi_thuoc or SRC / "vi_thuoc.csv")
+mp = pd.read_csv(args.mapping or SRC / "mapping.csv")
 
 # ---------- Văn bản nguồn ----------
 assert bt["NguonVanBan"].nunique() == 1 and vt["NguonVanBan"].nunique() == 1
@@ -177,7 +186,7 @@ def insert(table, cols, rows, size=500):
     return "\n".join(out)
 
 def n(x): return None if pd.isna(x) else int(x)
-sql = ["/* 02_seed_data.sql - sinh tự động bởi build_seed.py. Chạy SAU 01_schema.sql. */",
+sql = ["/* 02_seed_data.sql - sinh tự động bởi build_seed.py. Chạy SAU 01_schema_v3.sql. */",
        "USE YHCT;", "SET NOCOUNT ON; SET XACT_ABORT ON;", "BEGIN TRAN;", "DECLARE @vb INT;",
        insert("VanBanNguon", ["SoHieu", "TenVanBan", "CoQuanBanHanh", "NgayBanHanh"],
               [(VAN_BAN["so_hieu"], VAN_BAN["ten"], VAN_BAN["co_quan"], VAN_BAN["ngay"])]),

@@ -4,65 +4,158 @@
 <body>
 <header th:replace="~{fragments/public :: header('vithuoc')}"></header>
 
-<div class="search-hero">
-    <div class="container">
-        <h1 class="serif">Danh mục vị thuốc</h1>
-        <p class="hero-sub" style="margin: 0 auto 20px; color: var(--cream); font-size: 0.95rem; max-width: 580px;">
-            Tra cứu chuẩn hóa danh mục vị thuốc y học cổ truyền, tên khoa học và nguồn gốc dược liệu.
-        </p>
-        <form class="search-box" th:action="@{/vi-thuoc}" method="get" role="search" style="max-width:640px; margin: 0 auto;">
-            <input type="text" name="q" th:value="${q}" placeholder="Tìm theo tên vị thuốc hoặc tên khoa học..." aria-label="Từ khóa tìm kiếm">
-            <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+<!-- ══ HERO ══ -->
+<section class="hero" style="padding: 40px 0 36px;">
+    <div class="container hero-grid" style="grid-template-columns: 1.25fr 0.75fr; gap: 40px; align-items: stretch;">
+        <div>
+            <p class="eyebrow" style="color:var(--green); letter-spacing:0.1em;">DANH MỤC DƯỢC LIỆU - Y HỌC CỔ TRUYỀN</p>
+            <h1 class="serif" style="font-size:2.8rem; line-height:1.2; margin:0 0 14px;">Hiểu từng vị thuốc,<br>kết nối từng bài phương.</h1>
+            <p class="lead" style="margin-bottom:24px;">Tìm thông tin vị thuốc, đối chiếu tên khoa học và khám phá các bài thuốc có chứa vị thuốc bạn quan tâm.</p>
+
+            <form class="search-box" th:action="@{/vi-thuoc}" method="get" role="search" style="max-width:560px;">
+                <input type="hidden" name="chuCai" th:value="${chuCai}">
+                <input type="hidden" name="sort" th:value="${sort}">
+                <input type="hidden" name="boPhanDung" th:value="${boPhanDung}">
+                <input type="hidden" name="size" th:value="${size}">
+                <input type="text" name="q" th:value="${q}" placeholder="Nhập tên vị thuốc, tên khoa học hoặc mã định danh..." aria-label="Từ khóa tìm kiếm">
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+            </form>
+            <p class="try">Thử tìm:
+                <a th:href="@{/vi-thuoc(q='Cam thảo')}">Cam thảo</a> ·
+                <a th:href="@{/vi-thuoc(q='Nhân sâm')}">Nhân sâm</a> ·
+                <a th:href="@{/vi-thuoc(q='Bạch truật')}">Bạch truật</a>
+            </p>
+        </div>
+
+        <div class="hero-stat-box">
+            <span class="hero-stat-box__tag">KHO TÀNG THUỐC Y HỌC CỔ TRUYỀN</span>
+            <div class="hero-stat-box__num" th:text="${#numbers.formatInteger(soViThuoc, 1, 'POINT')}">442</div>
+            <div class="hero-stat-box__sub">vị thuốc trong danh mục</div>
+            <div class="hero-stat-box__foot">
+                Tên gọi · Mã định danh · Tên khoa học<br>
+                Quy mô theo đề cương nghiên cứu
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ KHÁM PHÁ DANH MỤC VỊ THUỐC ══ -->
+<main class="container page-section" id="kham-pha-vi-thuoc">
+    <div class="section-head herb-catalog-head">
+        <div>
+            <h2 class="serif" style="font-size:1.85rem; margin:0 0 6px;">Khám phá danh mục vị thuốc</h2>
+            <p class="muted" style="font-size:0.92rem; margin:0;">Tra cứu tên gọi, tên khoa học và bộ phận dùng tại cùng một nơi.</p>
+        </div>
+        <form class="toolbar herb-catalog-filters" th:action="@{/vi-thuoc}" method="get">
+            <input type="hidden" name="q" th:value="${q}">
+            <input type="hidden" name="chuCai" th:value="${chuCai}">
+            <input type="hidden" name="size" th:value="${size}">
+            <select name="boPhanDung" aria-label="Bộ phận dùng" onchange="this.form.submit()">
+                <option value="">Tất cả bộ phận dùng</option>
+                <option th:each="bp : ${dsBoPhanDung}" th:value="${bp}" th:text="${bp}" th:selected="${boPhanDung == bp}"></option>
+            </select>
+            <select name="sort" aria-label="Sắp xếp vị thuốc" onchange="this.form.submit()">
+                <option value="ten-tang" th:selected="${sort == 'ten-tang'}">Tên A-Z</option>
+                <option value="ten-giam" th:selected="${sort == 'ten-giam'}">Tên Z-A</option>
+                <option value="ma" th:selected="${sort == 'ma'}">Mã định danh</option>
+            </select>
         </form>
     </div>
-</div>
 
-<main class="container page">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
-        <p class="result-count" style="margin:0;">
-            <strong th:text="${page.totalElements}">0</strong> vị thuốc
-            <span th:if="${q != null and !#strings.isEmpty(q)}">phù hợp với từ khóa "<strong th:text="${q}"></strong>"</span>
-        </p>
-        <a th:if="${q != null and !#strings.isEmpty(q)}" th:href="@{/vi-thuoc}" class="btn btn-ghost" style="font-size:0.82rem; padding: 4px 10px;">Đặt lại bộ lọc</a>
+    <!-- Thanh lọc theo chữ cái A - Z -->
+    <nav class="alpha-bar" aria-label="Lọc theo chữ cái">
+        <a th:href="@{/vi-thuoc(q=${q},sort=${sort},size=${size},boPhanDung=${boPhanDung})}" class="alpha-link" th:classappend="${chuCai == null or chuCai == ''} ? 'active'">Tất cả</a>
+        <a th:each="c : ${#strings.arraySplit('A,Ă,Â,B,C,D,Đ,E,Ê,G,H,I,K,L,M,N,O,Ô,Ơ,P,Q,R,S,T,U,Ư,V,X,Y', ',')}"
+           th:href="@{/vi-thuoc(q=${q},chuCai=${c},sort=${sort},size=${size},boPhanDung=${boPhanDung})}"
+           th:text="${c}"
+           class="alpha-link"
+           th:classappend="${chuCai == c} ? 'active'">A</a>
+    </nav>
+
+    <!-- Thanh số lượng & thông báo -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; font-size:0.86rem;">
+        <div>
+            Danh mục gồm <strong th:text="${#numbers.formatInteger(page.totalElements, 1, 'POINT')}">442</strong> vị thuốc
+            <span th:if="${chuCai != null and chuCai != ''}" th:text="'(Chữ cái ' + ${chuCai} + ')'" class="muted"></span>
+            <span th:if="${q != null and q != ''}" th:text="'(Từ khóa: ' + ${q} + ')'" class="muted"></span>
+        </div>
+        <div class="muted" style="font-size:0.8rem;"
+             th:text="'Hiển thị ' + ${page.numberOfElements} + ' vị thuốc'">
+        </div>
     </div>
 
-    <div class="card-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
-        <article class="card" th:each="vt : ${page.content}" style="display:flex; flex-direction:column; justify-content:space-between;">
-            <div>
-                <div class="card-head">
-                    <span class="badge badge-ok" th:if="${vt.nguonGoc() != null and !#strings.isEmpty(vt.nguonGoc())}" th:text="${vt.nguonGoc()}">Nam dược</span>
-                    <span class="card-tag" th:if="${vt.maDuocLieu() != null}" th:text="${vt.maDuocLieu()}">DL-001</span>
-                </div>
-                <h3 style="margin: 8px 0 4px;">
-                    <a th:href="@{/vi-thuoc/{id}(id=${vt.id()})}" th:text="${vt.tenViThuoc()}" style="color:var(--text); text-decoration:none;">Bạch truật</a>
-                </h3>
-                <p class="card-desc" style="font-style:italic; font-size:0.84rem; color:var(--muted); margin-bottom: 12px;"
-                   th:text="${vt.tenKhoaHoc() != null ? vt.tenKhoaHoc() : 'Chưa có tên khoa học'}">Atractylodes macrocephala</p>
+    <div class="herb-grid">
+        <article class="herb-card" th:each="vt : ${page.content}">
+            <div class="herb-card__img-wrap">
+                <img th:src="@{'/images/vithuoc/' + ${vt.id()} + '.jpg'}"
+                     onerror="this.onerror=null;this.src='/images/vithuoc/default-herb.jpg';"
+                     th:alt="${vt.tenViThuoc()}"
+                     class="herb-card__img">
             </div>
-            <div>
-                <a th:href="@{/vi-thuoc/{id}(id=${vt.id()})}" class="card-link" style="display:inline-flex; align-items:center; gap:4px; font-size:0.85rem; font-weight:600; color:var(--green); text-decoration:none;">
-                    Xem chi tiết <span>↗</span>
-                </a>
+            <div class="herb-card__body">
+                <span class="herb-card__tag" th:text="'MÃ BÀI / DƯỢC LIỆU: ' + (${vt.maDuocLieu() != null and !#strings.isEmpty(vt.maDuocLieu()) ? vt.maDuocLieu() : 'DL-' + #numbers.formatInteger(vt.id(), 3, 'POINT')})">MÃ BÀI / DƯỢC LIỆU: DL-001</span>
+                <h3 class="herb-card__title">
+                    <a th:href="@{/vi-thuoc/{id}(id=${vt.id()})}" th:text="${vt.tenViThuoc()}">Bạch truật</a>
+                </h3>
+                <p class="herb-card__sci" th:text="${vt.tenKhoaHoc() != null and !#strings.isEmpty(vt.tenKhoaHoc()) ? vt.tenKhoaHoc() : 'Chưa có dữ liệu'}">Chưa có dữ liệu</p>
+                <p class="herb-card__part">
+                    <span class="muted">Bộ phận dùng:</span> <strong th:text="${vt.boPhanDung()}">Thân rễ</strong>
+                </p>
+            </div>
+            <div class="herb-card__footer">
+                <a th:href="@{/vi-thuoc/{id}(id=${vt.id()})}" class="card-link">Xem vị thuốc ↗</a>
+                <a th:href="@{/vi-thuoc/{id}#bai-thuoc(id=${vt.id()})}" class="muted-link">Bài thuốc chứa vị này</a>
             </div>
         </article>
     </div>
 
-    <div class="empty" th:if="${page.totalElements == 0}" style="margin-top: 30px;">
-        Không tìm thấy vị thuốc nào phù hợp với từ khóa đã nhập.
+    <div class="empty" th:if="${page.totalElements == 0}" style="margin:40px 0; padding:36px; text-align:center; background:#fff; border-radius:12px; border:1px solid var(--line);">
+        Không tìm thấy vị thuốc nào phù hợp với điều kiện tìm kiếm.
     </div>
 
     <!-- Phân trang -->
-    <nav class="pager" th:if="${page.totalPages > 1}" aria-label="Phân trang" style="margin-top:32px; list-style:none; padding:0; display:flex; gap:6px; justify-content:center;">
-        <li th:if="${page.hasPrevious()}">
-            <a th:href="@{/vi-thuoc(q=${q},page=${page.number - 1})}">‹</a>
-        </li>
-        <li th:each="i : ${#numbers.sequence(trangBd, trangKt)}" th:classappend="${i == page.number} ? 'active'">
-            <a th:text="${i + 1}" th:href="@{/vi-thuoc(q=${q},page=${i})}"></a>
-        </li>
-        <li th:if="${page.hasNext()}">
-            <a th:href="@{/vi-thuoc(q=${q},page=${page.number + 1})}">›</a>
-        </li>
-    </nav>
+    <div th:replace="~{fragments/public :: paginationBar(${page}, ${size}, 'kham-pha-vi-thuoc')}"></div>
+
+    <!-- ══ TRA CỨU DỮ LIỆU LIÊN KẾT ══ -->
+    <section class="linked-section">
+        <div>
+            <span class="eyebrow" style="color:var(--green); letter-spacing:0.1em;">TRA CỨU DỮ LIỆU LIÊN KẾT</span>
+            <h2 class="serif" style="font-size:2rem; line-height:1.25; margin:8px 0 14px;">Từ một vị thuốc,<br>tìm đến bài phương.</h2>
+            <p class="muted" style="max-width:440px; line-height:1.6; font-size:0.92rem; margin-bottom:20px;">
+                Không chỉ dừng ở tên gọi. Khám phá mối liên hệ giữa vị thuốc và thành phần của từng bài thuốc trong thư viện.
+            </p>
+            <a th:href="@{/(thanhPhan='Cam thảo')} + '#kham-pha'" class="linked-pill">
+                <span class="pill-badge">Cam thảo</span>
+                <span>→ Có trong các bài thuốc sau</span>
+            </a>
+        </div>
+        <div>
+            <div class="featured-card">
+                <div class="card-top" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span class="pill">04 vị thuốc</span>
+                    <span class="tag">BÀI THUỐC CỔ PHƯƠNG</span>
+                </div>
+                <h3 class="serif" style="font-size:1.4rem; margin:0 0 8px;">
+                    <a th:href="@{/(q='Tứ quân tử thang')}" style="color:var(--ink); text-decoration:none;">Tứ quân tử thang</a>
+                </h3>
+                <p class="muted" style="font-size:0.88rem; margin:0 0 18px;">Nhân sâm - Bạch truật - Phục linh - Cam thảo</p>
+                <a th:href="@{/(q='Tứ quân tử thang')}" class="card-link" style="color:var(--green); font-weight:600; text-decoration:none; font-size:0.86rem;">Xem chi tiết ↗</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══ LƯU Ý Y KHOA (NOTICE) ══ -->
+    <div class="notice-card-dark">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+            <div>
+                <h3 class="serif" style="color:#fff; font-size:1.2rem; margin:0 0 6px;">Tra cứu để hiểu, không thay thế điều trị.</h3>
+                <p style="color:#d1e0d7; font-size:0.85rem; margin:0; max-width:760px; line-height:1.6;">
+                    Hình ảnh và bản ghi trên trang chỉ mang tính minh họa, không dùng để định danh hoặc tự sử dụng dược liệu. Thông tin trên website không thay thế khám bệnh, chẩn đoán hay chỉ định của chuyên gia y tế.
+                </p>
+            </div>
+            <a th:href="@{/ve-thu-vien}" class="notice-link">Lưu ý y khoa →</a>
+        </div>
+    </div>
 </main>
 
 <footer th:replace="~{fragments/public :: footer}"></footer>

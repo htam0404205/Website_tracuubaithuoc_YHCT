@@ -26,7 +26,7 @@
                    th:text="'Bài vị thuốc, từng một bài phương cổ truyền. Tra cứu thành phần, phân loại và thông tin nguồn tại cùng một nơi.'"></p>
                 <p class="meta-line">
                     Mã hiệu: <strong th:text="${bt.maBaiThuoc()}"></strong> ·
-                    <a href="#thanh-phan" th:text="${#numbers.formatInteger(#lists.size(bt.thanhPhan()), 2)} + ' vị thuốc thành phần'"></a>
+                    <a href="#thanh-phan" th:text="${bt.thanhPhanNguyenVan() != null ? 'Thành phần theo nguồn' : #numbers.formatInteger(#lists.size(bt.thanhPhan()), 2) + ' vị thuốc thành phần'}"></a>
                 </p>
             </div>
             <div class="hero-visual small" aria-hidden="true"></div>
@@ -72,7 +72,7 @@
             <section id="thanh-phan" class="d-section">
                 <h2 class="serif">
                     <span class="num">02</span> Thành phần bài thuốc
-                    <span class="count" th:text="${#lists.size(bt.thanhPhan())} + ' vị thuốc'"></span>
+                    <span class="count" th:if="${bt.thanhPhanNguyenVan() == null}" th:text="${#lists.size(bt.thanhPhan())} + ' vị thuốc'"></span>
                 </h2>
                 <table class="ing-table">
                     <thead>
@@ -88,11 +88,34 @@
                                    th:href="@{/vi-thuoc/{id}(id=${t.viThuocId()})}">Xem vị thuốc ↗</a>
                             </td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(bt.thanhPhan())}">
+                        <tr th:if="${bt.thanhPhanNguyenVan() != null}">
+                            <td colspan="4">
+                                <strong>Thành phần theo nguồn đối chiếu</strong>
+                                <p style="white-space:pre-wrap" th:text="${bt.thanhPhanNguyenVan()}"></p>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(bt.thanhPhan()) and bt.thanhPhanNguyenVan() == null}">
                             <td colspan="4" class="muted">Bài thuốc này chưa có thành phần được ghi nhận.</td>
                         </tr>
                     </tbody>
                 </table>
+                <div id="cong-thuc" th:if="${!#lists.isEmpty(cacPhuong)}">
+                    <h3>Công thức theo nguồn sách</h3>
+                    <section th:each="p : ${cacPhuong}">
+                        <h4 th:text="${p.ten()}"></h4>
+                        <p class="muted" th:if="${!#strings.isEmpty(p.trang())}" th:text="${p.trang()}"></p>
+                        <table class="ing-table">
+                            <thead><tr><th>Thành phần</th><th>Lượng</th><th>Đơn vị</th></tr></thead>
+                            <tbody>
+                                <tr th:each="dong : ${p.dong()}">
+                                    <td th:text="${dong[0]}"></td>
+                                    <td th:text="${dong.size() > 1 and !#strings.isEmpty(dong[1]) ? dong[1] : 'Nguồn chưa ghi'}"></td>
+                                    <td th:text="${dong.size() > 2 and !#strings.isEmpty(dong[2]) ? dong[2] : '—'}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
                 <p class="note-box">
                     ⓘ Tên thành phần được giữ đúng như văn bản gốc. Thành phần chưa khớp danh mục không có liên kết.
                     Trang này không hiển thị liều dùng, không dùng để tự điều trị.

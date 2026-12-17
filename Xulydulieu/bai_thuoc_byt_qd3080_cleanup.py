@@ -1,9 +1,14 @@
+from argparse import ArgumentParser
 from pathlib import Path
 import pandas as pd
 
-SRC = Path("data/official/processed/bai_thuoc_byt_qd3080.csv")
-OUT = Path("data/official/processed/bai_thuoc_byt_qd3080_clean.csv")
-AUDIT = Path("data/official/processed/bai_thuoc_blank_source_rows.csv")
+DATA = Path(__file__).resolve().parents[1] / "csdl_yhct"
+PROCESSED = DATA / "qd3080" / "processed"
+parser = ArgumentParser(description="Làm sạch CSV bài thuốc theo Quyết định 3080.")
+parser.add_argument("bai_thuoc", nargs="?", type=Path, default=DATA / "bai_thuoc.csv")
+SRC = parser.parse_args().bai_thuoc
+OUT = PROCESSED / "bai_thuoc_clean.csv"
+AUDIT = PROCESSED / "bai_thuoc_blank_source_rows.csv"
 
 df = pd.read_csv(SRC, dtype=str).fillna("")
 
@@ -18,6 +23,7 @@ mask_blank_source = (
 
 audit = df.loc[mask_blank_source].copy()
 audit["LyDo"] = "Dong trong trong Phu luc VI - QD 3080/QD-BYT; khong co ten/ma bai thuoc"
+PROCESSED.mkdir(parents=True, exist_ok=True)
 audit.to_csv(AUDIT, index=False, encoding="utf-8-sig")
 
 clean = df.loc[~mask_blank_source].copy()

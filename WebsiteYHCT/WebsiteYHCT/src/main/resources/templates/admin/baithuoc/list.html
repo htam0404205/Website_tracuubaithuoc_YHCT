@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/admin :: head('Quản lý bài thuốc')}"></head>
 <body>
 <div class="app-shell">
@@ -33,6 +33,10 @@
                 ⓘ Tên bài thuốc có thể trùng nhau. Luôn phân biệt và quản lý bằng mã bài thuốc duy nhất.
             </div>
 
+            <p th:if="${coBanNhapOcr}">
+                <a th:href="@{/bai-thuoc/ban-nhap-ocr}" class="btn">Xem bản nháp OCR</a>
+            </p>
+
             <!-- Tất cả bài thuốc panel -->
             <div class="panel">
                 <div class="table-panel-head">
@@ -45,19 +49,20 @@
 
                 <!-- Toolbar lọc -->
                 <form class="toolbar" th:action="@{/admin/bai-thuoc}" method="get" style="padding:12px 14px;border-bottom:1px solid var(--line);">
+                    <input type="hidden" name="size" th:value="${size}">
                     <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên hoặc mã bài thuốc" aria-label="Từ khóa">
-                    <select name="maBenhDanh">
+                    <select name="maBenhDanh" id="adminBenhDanh">
                         <option value="">Tất cả bệnh danh</option>
-                        <option th:each="b : ${dsBenhDanh}" th:value="${b.maBenhDanh}" th:text="${b.tenBenhDanh}"
-                                th:selected="${b.maBenhDanh == paramBenhDanh}"></option>
+                        <option th:each="b : ${dsBenhDanh}" th:value="${b.ma()}" th:text="${b.ten()}"
+                                th:selected="${b.ma() == paramBenhDanh}"></option>
                     </select>
-                    <select name="maTheLamSang">
+                    <select name="maTheLamSang" id="adminTheLamSang">
                         <option value="">Tất cả thể lâm sàng</option>
-                        <option th:each="t : ${dsTheLamSang}" th:value="${t.maTheLamSang}" th:text="${t.tenTheLamSang}"
-                                th:selected="${t.maTheLamSang == paramTheLamSang}"></option>
+                        <option th:each="t : ${dsTheLamSang}" th:value="${t.ma()}" th:text="${t.ten()}"
+                                th:attr="data-benh=${t.cha()}" th:selected="${t.ma() == paramTheLamSang}"></option>
                     </select>
                     <button type="submit" class="btn btn-ghost">Tìm</button>
-                    <a th:href="@{/admin/bai-thuoc}" class="btn btn-ghost">Đặt lại</a>
+                    <a th:href="@{/admin/bai-thuoc(size=${size})}" class="btn btn-ghost">Đặt lại</a>
                 </form>
 
                 <table>
@@ -85,7 +90,7 @@
                             <td>
                                 <div class="cell-actions">
                                     <a class="icon-btn" th:href="@{/admin/bai-thuoc/{id}/edit(id=${bt.maBaiThuocDungChung})}" title="Chỉnh sửa">✏</a>
-                                    <form th:action="@{/admin/bai-thuoc/{id}/delete(id=${bt.maBaiThuocDungChung})}" method="post" style="margin:0;"
+                                    <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/bai-thuoc/{id}/delete(id=${bt.maBaiThuocDungChung})}" method="post" style="margin:0;"
                                           onsubmit="return confirm('Xóa bài thuốc này?');">
                                         <button type="submit" class="icon-btn danger" title="Xóa">🗑</button>
                                     </form>
@@ -98,29 +103,34 @@
                     </tbody>
                 </table>
 
-                <div class="table-footer" style="display:flex;justify-content:space-between;align-items:center;">
-                    <span th:text="'Hiển thị ' + (${page.number * page.size + 1}) + '–' + ${page.number * page.size + page.numberOfElements} + ' trong ' + ${#numbers.formatInteger(page.totalElements,1,'POINT')} + ' bài thuốc'">Hiển thị 1–7</span>
-
-                    <nav aria-label="Phân trang" th:if="${page.totalPages > 1}">
-                        <ul class="pager" style="margin:0;">
-                            <li th:if="${page.hasPrevious()}">
-                                <a th:href="@{/admin/bai-thuoc(keyword=${keyword},page=${page.number-1})}">‹</a>
-                            </li>
-                            <li th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
-                                th:classappend="${i == page.number} ? 'active'"
-                                th:if="${i <= 2 or i >= page.totalPages - 1 or (i >= page.number - 1 and i <= page.number + 1)}">
-                                <a th:text="${i + 1}" th:href="@{/admin/bai-thuoc(keyword=${keyword},page=${i})}"></a>
-                            </li>
-                            <li th:if="${page.hasNext()}">
-                                <a th:href="@{/admin/bai-thuoc(keyword=${keyword},page=${page.number+1})}">›</a>
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
+                <div th:replace="~{fragments/public :: paginationBar(${page}, ${size}, '')}"></div>
             </div>
             <p style="font-size:.74rem;color:var(--muted);">Nội dung các bản ghi và mã định danh trên màn hình là dữ liệu minh họa thiết kế.</p>
         </div>
     </main>
 </div>
+<script>
+(function() {
+    const benh = document.getElementById('adminBenhDanh');
+    const the = document.getElementById('adminTheLamSang');
+    if (!benh || !the) return;
+    const tatCa = Array.from(the.options).map(o => ({v: o.value, t: o.text, b: o.dataset.benh || '', s: o.selected}));
+    function locThe(giuLuaChon) {
+        const b = benh.value;
+        const daCo = new Set();
+        the.innerHTML = '';
+        tatCa.filter(o => !o.v || !b || o.b === b).forEach(o => {
+            if (o.v && daCo.has(o.t)) return;
+            if (o.v) daCo.add(o.t);
+            const op = new Option(o.t, o.v);
+            op.dataset.benh = o.b;
+            op.selected = giuLuaChon && o.s;
+            the.add(op);
+        });
+    }
+    benh.addEventListener('change', () => locThe(false));
+    locThe(true);
+})();
+</script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head
     th:replace="~{fragments/admin :: head(${form.maBaiThuocDungChung != null ? 'Chỉnh sửa bài thuốc' : 'Thêm bài thuốc'})}">
@@ -50,11 +50,10 @@
                                     <input type="hidden" th:field="*{maBaiThuocDungChung}">
 
                                     <div class="form-grid-2">
-                                        <div class="field required">
+                                        <div class="field">
                                             <label for="maBaiThuoc">Mã bài thuốc</label>
-                                            <input type="text" id="maBaiThuoc" th:field="*{maBaiThuoc}" required
-                                                placeholder="VD: U62.392.5.01.CP001">
-                                            <p class="hint">Mã định danh phải duy nhất.</p>
+                                            <input type="text" id="maBaiThuoc" th:value="*{maBaiThuoc}" readonly
+                                                placeholder="Tự sinh khi lưu">
                                         </div>
                                         <div class="field required">
                                             <label for="tenBaiThuoc">Tên bài thuốc</label>
@@ -70,14 +69,15 @@
                                             <select id="maTheLamSang" th:field="*{maTheLamSang}" required>
                                                 <option value="">— Chọn thể lâm sàng —</option>
                                                 <option th:each="t : ${theLamSangList}" th:value="${t.maTheLamSang}"
-                                                    th:text="${t.benhDanh.tenBenhDanh} + ' › ' + ${t.tenTheLamSang}">
+                                                    th:data-benhdanh="${t.benhDanh != null ? t.benhDanh.tenBenhDanh : ''}"
+                                                    th:text="${t.benhDanh != null ? t.benhDanh.tenBenhDanh : ''} + ' › ' + ${t.tenTheLamSang}">
                                                 </option>
                                             </select>
                                             <p class="hint">Bệnh danh được xác định theo thể lâm sàng đã chọn.</p>
                                         </div>
                                         <div class="field">
                                             <label>Bệnh danh</label>
-                                            <input type="text" disabled placeholder="Tự động từ thể lâm sàng"
+                                            <input type="text" id="tenBenhDanhInput" disabled placeholder="Tự động từ thể lâm sàng"
                                                 style="background:var(--soft);color:var(--muted);">
                                         </div>
                                     </div>
@@ -95,10 +95,12 @@
                         </div>
 
                         <!-- Thành phần: chỉ hiện khi sửa -->
-                        <div class="form-panel" th:if="${form.maBaiThuocDungChung != null and thanhPhanList != null}">
+                        <div class="form-panel" id="thanh-phan" th:if="${form.maBaiThuocDungChung != null and thanhPhanList != null}">
                             <div
                                 style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
                                 <h3 style="margin:0;font-size:1.05rem;">Thành phần bài thuốc</h3>
+                                <a class="btn btn-ghost"
+                                   th:href="@{/admin/lien-ket(filter='review',keyword=${form.maBaiThuoc})}">Duyệt mã vị thuốc</a>
                                 <div style="display:flex;gap:8px;align-items:center;">
                                     <span class="badge badge-ok"
                                         th:text="'✓ ' + ${#lists.size(thanhPhanList)} + ' thành phần'"></span>
@@ -129,17 +131,34 @@
                                         <td style="padding:11px 10px;"><strong th:text="${tp.tenGoc}">Bạch
                                                 truật</strong></td>
                                         <td style="padding:11px 10px;"
-                                            th:text="${tp.viThuoc != null ? tp.viThuoc.tenViThuoc : '—'}" class="muted">
-                                            Bạch truật</td>
+                                            class="muted">
+                                            <span th:text="${tp.viThuoc != null ? 'Đang liên kết: ' + tp.viThuoc.tenViThuoc : 'Chưa liên kết'}"></span>
+                                            <details th:with="editor=${#authorization.expression('hasRole(''EDITOR'')')}">
+                                                <summary class="component-match-toggle" th:text="${editor ? 'Đề xuất vị thuốc' : (tp.viThuoc != null ? 'Đổi vị liên kết' : 'Chọn vị thuốc')}">Chọn vị thuốc</summary>
+                                                <form method="post" class="component-match-form"
+                                                      th:data-current-id="${tp.viThuoc != null ? tp.viThuoc.maDungChung : ''}"
+                                                      th:data-submit-label="${editor ? 'Gửi đề xuất' : 'Lưu liên kết'}"
+                                                      th:action="@{/admin/bai-thuoc/{id}/thanh-phan/{tpId}/{action}(id=${form.maBaiThuocDungChung},tpId=${tp.id},action=${editor ? 'de-xuat' : 'sua'})}">
+                                                    <label th:for="${'edit-vi-' + tp.id}">Tìm theo tên hoặc mã vị</label>
+                                                    <input class="form-control" type="search" autocomplete="off"
+                                                           th:id="${'edit-vi-' + tp.id}"
+                                                           th:value="${tp.tenGoc}">
+                                                    <div class="component-match-results" role="group" aria-label="Vị thuốc gợi ý"
+                                                         style="display:grid;gap:6px;"></div>
+                                                    <p class="muted" aria-live="polite"></p>
+                                                    <button type="submit" class="btn btn-primary" disabled>Chọn một gợi ý để lưu</button>
+                                                </form>
+                                            </details>
+                                        </td>
                                         <td style="padding:11px 10px;">
                                             <span class="badge"
                                                 th:classappend="${tp.viThuoc != null ? 'badge-ok' : 'badge-warn'}"
-                                                th:text="${tp.viThuoc != null ? '✓ Đã khớp' : 'Chưa tìm thấy'}">Đã
+                                                th:text="${tp.viThuoc != null ? '✓ Đã khớp' : (tp.trangThai == 'REVIEW' ? 'Chờ duyệt' : 'Chưa tìm thấy')}">Đã
                                                 khớp</span>
                                         </td>
                                         <td style="padding:11px 10px;">
                                             <div class="cell-actions">
-                                                <form
+                                                <form sec:authorize="hasRole('ADMIN')"
                                                     th:action="@{/admin/bai-thuoc/{id}/thanh-phan/{tpId}/delete(id=${form.maBaiThuocDungChung},tpId=${tp.id})}"
                                                     method="post" style="margin:0;"
                                                     onsubmit="return confirm('Xóa thành phần này?');">
@@ -156,19 +175,20 @@
                                 </tbody>
                             </table>
 
-                            <p style="font-size:.74rem;color:var(--muted);padding:8px 10px 2px;">
-                                Hiển thị 4 trong <span th:text="${#lists.size(thanhPhanList)}">8</span> thành phần ·
+                            <p style="font-size:.74rem;color:var(--muted);padding:8px 10px 2px;"
+                                th:if="${!#lists.isEmpty(thanhPhanList)}">
+                                Hiển thị <span th:text="${#lists.size(thanhPhanList)}">0</span> thành phần ·
                                 Tên gốc được bảo toàn khi chưa khớp danh mục.
                             </p>
 
                             <!-- Thêm thành phần -->
                             <form class="inline-form"
                                 th:action="@{/admin/bai-thuoc/{id}/thanh-phan(id=${form.maBaiThuocDungChung})}"
-                                method="post"
-                                style="border-top:1px solid var(--line);padding:12px;background:var(--paper);">
+                                method="post">
                                 <div>
                                     <label>Vị trí</label>
-                                    <input type="number" name="viTri" min="1" class="form-control">
+                                    <input type="number" name="viTri" min="1"
+                                        th:value="${#lists.size(thanhPhanList) + 1}" class="form-control">
                                 </div>
                                 <div>
                                     <label>Nguyên văn</label>
@@ -176,19 +196,45 @@
                                         placeholder="Tên gốc">
                                 </div>
                                 <div>
-                                    <label>Vị thuốc trong danh mục</label>
-                                    <input type="text" name="tenViThuoc" list="ds-vithuoc" class="form-control"
+                                    <label sec:authorize="hasRole('ADMIN')">Vị thuốc trong danh mục</label>
+                                    <input sec:authorize="hasRole('ADMIN')" type="text" name="tenViThuoc" list="ds-vithuoc" class="form-control"
                                         placeholder="Gõ để chọn (để trống nếu chưa khớp)">
                                 </div>
-                                <div style="padding-top:18px;">
-                                    <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+
-                                        Thêm</button>
+                                <div>
+                                    <button type="submit" class="btn btn-primary" style="white-space:nowrap;padding:10px 18px;">+ Thêm</button>
                                 </div>
                             </form>
                             <datalist id="ds-vithuoc">
-                                <option th:each="v : ${viThuocList}" th:value="${v.tenViThuoc}"></option>
+                                <option th:each="v : ${viThuocList}" th:value="${v.tenViThuoc}"
+                                        th:data-id="${v.maDungChung}" th:data-code="${v.maDuocLieu}"
+                                        th:data-science="${v.tenKhoaHocDuocLieu ?: v.tenKhoaHocNguon}"></option>
                             </datalist>
                         </div>
+                        <section class="form-panel recipe-panel" id="cong-thuc" th:if="${coCongThuc == true}">
+                            <h2 class="serif">Công thức theo nguồn sách</h2>
+                            <p class="muted" sec:authorize="hasRole('ADMIN')">Thêm từng thành phần theo nguồn. Có thể để trống lượng và đơn vị.</p>
+                            <p class="muted" sec:authorize="hasRole('EDITOR')">Editor có quyền xem. Admin có quyền thêm và sửa phương.</p>
+                            <p th:if="${#lists.isEmpty(cacPhuong)}">Bài này chưa có công thức được nhập theo từng phương.</p>
+                            <details class="recipe-card" th:each="p : ${cacPhuong}" open>
+                                <summary th:text="${p.ten()}"></summary>
+                                <th:block sec:authorize="hasRole('ADMIN')" th:with="nhap=${congThucNhap != null and congThucViTri == p.viTri() ? congThucNhap : p}">
+                                    <form th:replace="~{:: nhapPhuong(${p.viTri()}, ${nhap.ten()}, ${nhap.thanhPhan()}, ${nhap.trang()})}"></form>
+                                </th:block>
+                                <div sec:authorize="hasRole('EDITOR')">
+                                    <p class="muted" th:if="${!#strings.isEmpty(p.trang())}" th:text="${p.trang()}"></p>
+                                    <ul>
+                                        <li th:each="dong : ${p.dong()}" th:text="${#strings.listJoin(dong, ' ')}"></li>
+                                    </ul>
+                                </div>
+                            </details>
+                            <details class="recipe-card" sec:authorize="hasRole('ADMIN')"
+                                     th:with="next=${#lists.isEmpty(cacPhuong) ? 1 : cacPhuong[cacPhuong.size() - 1].viTri() + 1},
+                                              nhap=${congThucNhap != null and congThucViTri == next ? congThucNhap : null}"
+                                     th:open="${nhap != null}">
+                                <summary>Thêm phương</summary>
+                                <form th:replace="~{:: nhapPhuong(${next}, ${nhap != null ? nhap.ten() : ''}, ${nhap != null ? nhap.thanhPhan() : ''}, ${nhap != null ? nhap.trang() : ''})}"></form>
+                            </details>
+                        </section>
                     </div>
 
                     <!-- Cột phải: nguồn dữ liệu -->
@@ -225,6 +271,67 @@
     </div>
     </main>
     </div>
+    <th:block th:remove="all">
+        <form class="recipe-fields" th:fragment="nhapPhuong(viTri, ten, thanhPhan, trang)" method="post"
+              th:action="@{/admin/bai-thuoc/{id}/cong-thuc(id=${form.maBaiThuocDungChung})}">
+            <input type="hidden" name="viTri" th:value="${viTri}">
+            <label>Tên phương <input type="text" class="form-control" name="ten" th:value="${ten}" required maxlength="120"></label>
+            <label>Trang nguồn <input type="text" class="form-control" name="trang" th:value="${trang}" maxlength="80"></label>
+            <label class="recipe-full recipe-fallback">Thành phần (Tên | Lượng | Đơn vị)
+                <textarea class="form-control" name="thanhPhan" rows="5" required maxlength="10000" th:text="${thanhPhan}"></textarea>
+            </label>
+            <fieldset class="recipe-full recipe-ingredients" hidden>
+                <legend>Thành phần</legend>
+                <div class="recipe-column-head" aria-hidden="true">
+                    <span>Tên thành phần</span><span>Lượng</span><span>Đơn vị</span><span>Thao tác</span>
+                </div>
+                <div class="recipe-rows"></div>
+                <button class="btn btn-ghost recipe-add" type="button">+ Thêm thành phần</button>
+                <template>
+                    <div class="recipe-row">
+                        <label><span>Tên thành phần</span><input type="text" class="form-control" required></label>
+                        <label><span>Lượng</span><input type="text" class="form-control" placeholder="—"></label>
+                        <label><span>Đơn vị</span><input type="text" class="form-control" placeholder="—"></label>
+                        <button class="btn btn-ghost recipe-remove" type="button">Bỏ dòng</button>
+                    </div>
+                </template>
+            </fieldset>
+            <div class="recipe-full recipe-save" th:id="${'luu-phuong-' + viTri}">
+                <button class="btn btn-primary" type="submit">Lưu phương</button>
+                <span class="recipe-saved" role="status" th:if="${congThucViTri == viTri and congThucThongBao != null}" th:text="${'✓ ' + congThucThongBao}"></span>
+                <span class="alert-error" role="alert" th:if="${congThucViTri == viTri and congThucLoi != null}" th:text="${congThucLoi}"></span>
+            </div>
+        </form>
+    </th:block>
+    <script>
+        const theSelect = document.getElementById('maTheLamSang');
+        const benhInput = document.getElementById('tenBenhDanhInput');
+        function capNhatBenhDanh() {
+            if (!theSelect || !benhInput) return;
+            const opt = theSelect.options[theSelect.selectedIndex];
+            if (opt && opt.dataset.benhdanh) {
+                benhInput.value = opt.dataset.benhdanh;
+            } else {
+                benhInput.value = '';
+            }
+        }
+        if (theSelect) {
+            theSelect.addEventListener('change', capNhatBenhDanh);
+            capNhatBenhDanh();
+        }
+    </script>
+<style>
+    .component-match-toggle { color: var(--green); font-weight: 600; cursor: pointer; }
+    .component-match-form { margin-top: 10px; padding: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 8px; max-width: 520px; }
+    .component-match-form input[type="search"] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+    .component-match-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: white; cursor: pointer; }
+    .component-match-option:hover, .component-match-option:has(input:checked) { border-color: var(--green); background: var(--soft); }
+    .component-match-form p { margin: 0; font-size: .8rem; }
+    .component-match-form button { justify-self: start; }
+    .component-match-form button:disabled { background: var(--soft); color: var(--muted); border-color: var(--line); cursor: default; }
+</style>
+<script th:src="@{/js/component-match.js(v=4)}" defer></script>
+<script th:src="@{/js/recipe-fields.js(v=2)}" defer></script>
 </body>
 
 </html>

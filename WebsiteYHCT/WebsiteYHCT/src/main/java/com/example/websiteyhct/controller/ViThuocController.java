@@ -27,13 +27,24 @@ public class ViThuocController {
         this.viThuocRepo = viThuocRepo;
     }
 
-    /** Danh sách vị thuốc (tìm kiếm) */
+    /** Danh sách vị thuốc (tìm kiếm & lọc theo chữ cái, bộ phận dùng) */
     @GetMapping("/vi-thuoc")
     public String danhSach(@RequestParam(defaultValue = "") String q,
-                           @RequestParam(defaultValue = "0") int page,
-                           Model model) {
-        Page<ViThuocDong> trang = service.timViThuoc(q, page);
+            @RequestParam(defaultValue = "") String chuCai,
+            @RequestParam(defaultValue = "") String boPhanDung,
+            @RequestParam(defaultValue = "ten-tang") String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size,
+            Model model) {
+        int pageSize = TraCuuService.chuanHoaKichThuocTrangViThuoc(size);
+        Page<ViThuocDong> trang = service.timViThuoc(q, chuCai, boPhanDung, sort, page, pageSize);
         model.addAttribute("q", q);
+        model.addAttribute("chuCai", chuCai);
+        model.addAttribute("boPhanDung", boPhanDung);
+        model.addAttribute("sort", sort);
+        model.addAttribute("size", pageSize);
+        model.addAttribute("soViThuoc", service.demViThuoc());
+        model.addAttribute("dsBoPhanDung", service.danhSachBoPhanDung());
         model.addAttribute("page", trang);
         model.addAttribute("trangBd", Math.max(0, trang.getNumber() - 2));
         model.addAttribute("trangKt", Math.max(0, Math.min(trang.getTotalPages() - 1, trang.getNumber() + 2)));

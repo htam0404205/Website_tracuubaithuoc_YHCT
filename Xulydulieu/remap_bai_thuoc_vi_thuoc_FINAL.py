@@ -1,11 +1,17 @@
+from argparse import ArgumentParser
 from pathlib import Path
 import re, unicodedata
 from difflib import SequenceMatcher
 import pandas as pd
 
-BASE = Path("data/official/processed")
-VI = BASE / "vi_thuoc_byt_qd3080_FINAL.csv"
-BAI = BASE / "bai_thuoc_byt_qd3080_FINAL.csv"
+DATA = Path(__file__).resolve().parents[1] / "csdl_yhct"
+BASE = DATA / "qd3080" / "processed"
+parser = ArgumentParser(description="Đối chiếu thành phần bài thuốc với danh mục vị thuốc.")
+parser.add_argument("--vi-thuoc", type=Path, default=DATA / "vi_thuoc.csv")
+parser.add_argument("--bai-thuoc", type=Path, default=BASE / "bai_thuoc_clean.csv")
+args = parser.parse_args()
+VI = args.vi_thuoc
+BAI = args.bai_thuoc
 OUT = BASE / "bai_thuoc_vi_thuoc_FINAL_mapping.csv"
 REVIEW = BASE / "bai_thuoc_vi_thuoc_FINAL_review.csv"
 REPORT = BASE / "bai_thuoc_vi_thuoc_FINAL_summary.txt"
@@ -88,6 +94,7 @@ for _, b in bai.iterrows():
 
 m=pd.DataFrame(rows)
 r=m[m["TrangThaiMapping"].isin(["REVIEW","NOT_FOUND"])].copy()
+BASE.mkdir(parents=True, exist_ok=True)
 m.to_csv(OUT,index=False,encoding="utf-8-sig")
 r.to_csv(REVIEW,index=False,encoding="utf-8-sig")
 

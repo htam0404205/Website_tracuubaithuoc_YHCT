@@ -28,7 +28,15 @@ public class BaiThuoc {
     @Column(name = "TenBaiThuoc", length = 300, nullable = false)
     private String tenBaiThuoc;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @Nationalized
+    @Column(name = "ThanhPhanNguyenVan")
+    private String thanhPhanNguyenVan;
+
+    public String getThanhPhanNguyenVan() {
+        return thanhPhanNguyenVan;
+    }
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaTheLamSang")
     private TheLamSang theLamSang;
 

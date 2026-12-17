@@ -17,6 +17,11 @@ spring.jpa.show-sql=false
 # --- Thymeleaf ---
 spring.thymeleaf.cache=false
 
-# --- Tài khoản quản trị đầu tiên (code đọc các dòng này sẽ viết ở cột mốc 3) ---
-app.admin.username=${ADMIN_USER:admin}
-app.admin.password=${ADMIN_PASS:admin123}
+# Admin reads YHCT_ADMIN_USERNAME (default admin).
+# Set YHCT_ADMIN_PASSWORD in the local run environment to hash it on startup,
+# or supply a BCrypt hash via YHCT_ADMIN_PASSWORD_HASH. A password takes precedence.
+# Optional Editor account. Set YHCT_EDITOR_PASSWORD in the run environment to enable it.
+# YHCT_EDITOR_USERNAME defaults to editor.
+# Set YHCT_VI_THUOC_UPLOAD_DIR to use an absolute path for uploaded images.
+spring.servlet.multipart.max-file-size=5MB
+spring.servlet.multipart.max-request-size=6MB

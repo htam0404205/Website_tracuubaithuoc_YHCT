@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/admin :: head('Quản lý vị thuốc')}"></head>
 <body>
 <div class="app-shell">
@@ -42,6 +42,7 @@
                 </div>
 
                 <form class="toolbar" th:action="@{/admin/vi-thuoc}" method="get" style="padding:12px 14px;border-bottom:1px solid var(--line);">
+                    <input type="hidden" name="size" th:value="${size}">
                     <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên hoặc mã vị thuốc">
                     <select name="nguonGoc">
                         <option value="">Tất cả nguồn dữ liệu</option>
@@ -49,7 +50,7 @@
                         <option value="bac"  th:selected="${nguonGoc == 'bac'}">Bắc dược</option>
                     </select>
                     <button type="submit" class="btn btn-ghost">Tìm</button>
-                    <a th:href="@{/admin/vi-thuoc}" class="btn btn-ghost">Đặt lại</a>
+                    <a th:href="@{/admin/vi-thuoc(size=${size})}" class="btn btn-ghost">Đặt lại</a>
                 </form>
 
                 <table>
@@ -78,7 +79,7 @@
                             <td>
                                 <div class="cell-actions">
                                     <a class="icon-btn" th:href="@{/admin/vi-thuoc/{id}/edit(id=${vt.maDungChung})}" title="Chỉnh sửa">✏</a>
-                                    <form th:action="@{/admin/vi-thuoc/{id}/delete(id=${vt.maDungChung})}" method="post" style="margin:0;"
+                                    <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/vi-thuoc/{id}/delete(id=${vt.maDungChung})}" method="post" style="margin:0;"
                                           onsubmit="return confirm('Xóa vị thuốc này?');">
                                         <button type="submit" class="icon-btn danger" title="Xóa">🗑</button>
                                     </form>
@@ -91,24 +92,7 @@
                     </tbody>
                 </table>
 
-                <div class="table-footer" style="display:flex;justify-content:space-between;align-items:center;">
-                    <span th:text="'Hiển thị ' + (${page.number * page.size + 1}) + '–' + ${page.number * page.size + page.numberOfElements} + ' trong ' + ${#numbers.formatInteger(page.totalElements,1,'POINT')} + ' vị thuốc'">Hiển thị 1–7</span>
-                    <nav th:if="${page.totalPages > 1}">
-                        <ul class="pager" style="margin:0;">
-                            <li th:if="${page.hasPrevious()}">
-                                <a th:href="@{/admin/vi-thuoc(keyword=${keyword},page=${page.number-1})}">‹</a>
-                            </li>
-                            <li th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
-                                th:classappend="${i == page.number} ? 'active'"
-                                th:if="${i == 0 or i == page.totalPages - 1 or (i >= page.number - 1 and i <= page.number + 1)}">
-                                <a th:text="${i + 1}" th:href="@{/admin/vi-thuoc(keyword=${keyword},page=${i})}"></a>
-                            </li>
-                            <li th:if="${page.hasNext()}">
-                                <a th:href="@{/admin/vi-thuoc(keyword=${keyword},page=${page.number+1})}">›</a>
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
+                <div th:replace="~{fragments/public :: paginationBar(${page}, ${size}, '')}"></div>
             </div>
             <p style="font-size:.74rem;color:var(--muted);">Nội dung các bản ghi và mã định danh trên màn hình là dữ liệu minh họa thiết kế.</p>
         </div>

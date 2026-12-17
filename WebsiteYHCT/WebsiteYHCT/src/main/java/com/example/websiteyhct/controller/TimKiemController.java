@@ -21,18 +21,21 @@ public class TimKiemController {
                          @RequestParam(defaultValue = "") String benhDanh,
                          @RequestParam(defaultValue = "") String theLamSang,
                          @RequestParam(defaultValue = "0") int page,
+                         @RequestParam(defaultValue = "10") int size,
                          Model model) {
 
+        int pageSize = TraCuuService.chuanHoaKichThuocTrang(size);
         boolean laViThuoc = "vithuoc".equals(type);
         model.addAttribute("type", laViThuoc ? "vithuoc" : "baithuoc");
         model.addAttribute("q", q);
         model.addAttribute("benhDanh", benhDanh);
         model.addAttribute("theLamSang", theLamSang);
+        model.addAttribute("size", pageSize);
 
         if (laViThuoc) {
-            model.addAttribute("page", service.timViThuoc(q, page));
+            model.addAttribute("page", service.timViThuoc(q, "", "ten-tang", page, pageSize));
         } else {
-            model.addAttribute("page", service.timBaiThuoc(q, benhDanh, theLamSang, page));
+            model.addAttribute("page", service.timBaiThuoc(q, benhDanh, theLamSang, page, pageSize));
         }
         return "search";
     }

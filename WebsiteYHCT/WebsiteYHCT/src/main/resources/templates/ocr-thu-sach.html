@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/public :: head('Bài thuốc – Bản nháp OCR')}"></head>
+<body>
+<header th:replace="~{fragments/public :: header('baithuoc')}"></header>
+<main class="container page">
+    <h1 class="serif">Bài thuốc</h1>
+    <nav class="search-tabs" aria-label="Danh mục bài thuốc">
+        <a th:href="@{/#kham-pha}">Toa đã nhập</a>
+        <a class="active" aria-current="page" th:href="@{/bai-thuoc/ban-nhap-ocr}">Bản nháp OCR</a>
+    </nav>
+    <p>Toa thuốc Đông y cổ truyền Việt Nam · BS. Nguyễn Văn Hưởng · Trang PDF 57–621</p>
+    <p class="muted">Tiêu đề và số mục do OCR đọc từ bản scan. Mỗi dòng còn chờ đối chiếu với trang gốc và có thể là bài con hoặc ký tự nhận nhầm.</p>
+    <form class="search-box" th:action="@{/bai-thuoc/ban-nhap-ocr}" method="get" role="search">
+        <input name="q" th:value="${q}" placeholder="Nhập tiêu đề cần rà" aria-label="Tiêu đề OCR">
+        <button class="btn btn-primary" type="submit">Tìm</button>
+    </form>
+    <p><strong th:text="${#numbers.formatInteger(total, 1, 'POINT')}">0</strong> mục OCR</p>
+    <table th:if="${!rows.isEmpty()}" style="width:100%;text-align:left;border-collapse:collapse">
+        <thead><tr><th scope="col">Trang PDF</th><th scope="col">Số mục OCR</th><th scope="col">Tiêu đề OCR</th></tr></thead>
+        <tbody>
+        <tr th:each="row : ${rows}" style="border-top:1px solid var(--line)">
+            <td th:text="${row.trangPdf()}"></td>
+            <td th:text="${row.soMuc()}"></td>
+            <td th:text="${row.tieuDe()}" style="padding:.65rem 0"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p th:if="${rows.isEmpty()}">Không tìm thấy mục OCR theo từ khóa này.</p>
+    <nav class="pagination-bar" th:if="${pages > 1}" aria-label="Phân trang mục OCR">
+        <a class="btn" th:if="${current > 0}" th:href="@{/bai-thuoc/ban-nhap-ocr(q=${q},page=${current - 1})}">Trang trước</a>
+        <span th:text="|Trang ${current + 1} / ${pages}|"></span>
+        <a class="btn" th:if="${current + 1 < pages}" th:href="@{/bai-thuoc/ban-nhap-ocr(q=${q},page=${current + 1})}">Trang sau</a>
+    </nav>
+</main>
+</body>
+</html>

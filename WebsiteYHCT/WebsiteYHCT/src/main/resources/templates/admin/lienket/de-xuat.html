@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin :: head('Đề xuất liên kết')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('dexuat')}"></aside>
+    <main class="main"><div class="main-content">
+        <h1 class="page-title serif">Đề xuất liên kết</h1>
+        <div th:replace="~{fragments/admin :: flash}"></div>
+        <div class="panel" style="margin-top:16px;overflow-x:auto;">
+            <table>
+                <thead><tr><th>Thành phần</th><th>Vị hiện tại</th><th>Vị đề xuất</th><th>Người gửi</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${deXuatList}">
+                    <td><strong th:text="${d['TenGoc'] ?: 'Thành phần đã xóa'}"></strong><br><small th:text="${d['MaBaiThuoc']}"></small></td>
+                    <td th:text="${d['TenHienTai'] ?: 'Chưa liên kết'}"></td>
+                    <td><span th:text="${d['TenViMoi'] ?: 'Vị thuốc đã xóa'}"></span><br><small th:text="${d['MaDuocLieu']}"></small></td>
+                    <td th:text="${d['NguoiGui']}"></td>
+                    <td>
+                        <strong th:text="${d['TrangThai'] == 'PENDING' ? 'Chờ duyệt' : (d['TrangThai'] == 'APPROVED' ? 'Đã duyệt' : 'Đã trả lại')}"></strong>
+                        <small class="muted" th:if="${d['NguoiXuLy']}" th:text="' · ' + ${d['NguoiXuLy']}"></small>
+                        <p th:if="${d['LyDo'] != null and !d['LyDo'].isEmpty()}" th:text="${d['LyDo']}"></p>
+                        <form sec:authorize="hasRole('ADMIN')" th:if="${d['TrangThai'] == 'PENDING'}" method="post"
+                              th:action="@{/admin/de-xuat/{id}(id=${d['Id']})}" style="display:grid;gap:8px;margin-top:8px;">
+                            <input name="lyDo" maxlength="300" aria-label="Lý do trả lại" placeholder="Lý do trả lại">
+                            <div><button class="btn btn-primary" name="duyet" value="true">Duyệt</button>
+                            <button class="btn btn-ghost" name="duyet" value="false">Trả lại</button></div>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(deXuatList)}"><td colspan="5">Chưa có đề xuất.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div></main>
+</div>
+</body>
+</html>

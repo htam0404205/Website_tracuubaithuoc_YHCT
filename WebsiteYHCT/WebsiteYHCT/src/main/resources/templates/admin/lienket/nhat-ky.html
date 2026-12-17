@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Nhật ký chỉnh sửa')}"></head>
+<body>
+<style>
+    .audit-panel { margin-top: 22px; }
+    .audit-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 16px 20px; }
+    .audit-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 0 1 330px; min-width: min(100%, 210px); }
+    .audit-field label { font-size: .82rem; font-weight: 600; }
+    .audit-field--date { flex: 0 1 175px; min-width: min(100%, 175px); }
+    .audit-field input { box-sizing: border-box; min-width: 0; width: 100%; height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; color: inherit; background: var(--paper); }
+    .audit-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .audit-actions .btn { min-height: 44px; }
+    .audit-field input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .audit-scroll { overflow-x: auto; }
+    .audit-table { width: 100%; }
+    .audit-table td { vertical-align: top; padding: 15px 16px; }
+    .audit-table tbody tr:nth-child(even) { background: var(--paper); }
+    .audit-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .audit-secondary { display: block; margin-top: 3px; font-size: .8rem; color: var(--muted); }
+    .audit-change { display: grid; grid-template-columns: minmax(120px, 1fr) auto minmax(120px, 1fr); gap: 10px; align-items: center; }
+    .audit-value { min-width: 0; overflow-wrap: anywhere; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+    .audit-value--new { background: var(--soft); }
+    .audit-value-label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 3px; }
+    .audit-empty { padding: 28px !important; text-align: center; color: var(--muted); }
+</style>
+<div class="app-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('nhatky')}"></aside>
+    <main class="main">
+        <div class="admin-topbar-row">
+            <nav class="breadcrumb" aria-label="Đường dẫn">
+                <a th:href="@{/admin}">Quản trị</a><span class="sep">›</span><span>Nhật ký chỉnh sửa</span>
+            </nav>
+        </div>
+        <div class="main-content">
+            <h1 class="page-title serif">Nhật ký chỉnh sửa</h1>
+            <p class="page-subtitle">Lịch sử thay đổi liên kết vị thuốc · Giờ Việt Nam</p>
+            <div th:replace="~{fragments/admin :: flash}"></div>
+            <div class="panel audit-panel">
+                <form class="audit-toolbar" th:action="@{/admin/nhat-ky}" method="get">
+                    <div class="audit-field">
+                        <label for="maBai">Mã bài thuốc</label>
+                        <input id="maBai" name="maBai" th:value="${maBai}" placeholder="Ví dụ SACH-NVH-PTTT-076">
+                    </div>
+                    <div class="audit-field audit-field--date">
+                        <label for="tuNgay">Từ ngày</label>
+                        <input type="date" id="tuNgay" name="tuNgay" th:value="${tuNgay}">
+                    </div>
+                    <div class="audit-field audit-field--date">
+                        <label for="denNgay">Đến ngày</label>
+                        <input type="date" id="denNgay" name="denNgay" th:value="${denNgay}">
+                    </div>
+                    <div class="audit-actions">
+                        <button class="btn btn-primary" type="submit">Tìm</button>
+                        <a class="btn btn-ghost" th:href="@{/admin/nhat-ky}">Đặt lại</a>
+                    </div>
+                </form>
+                <div class="audit-scroll">
+                <table class="audit-table">
+                    <thead><tr><th scope="col">Thời điểm</th><th scope="col">Tài khoản</th><th scope="col">Thành phần</th><th scope="col">Thay đổi vị thuốc</th></tr></thead>
+                    <tbody>
+                    <tr th:each="dong : ${lichSu}">
+                        <td class="audit-time"><strong th:text="${#dates.format(dong.ThoiGian, 'dd/MM/yyyy')}"></strong>
+                            <span class="audit-secondary" th:text="${#dates.format(dong.ThoiGian, 'HH:mm:ss')}"></span></td>
+                        <td><span th:text="${dong.TaiKhoan}"></span>
+                            <small class="audit-secondary" th:if="${dong.NguoiDeXuat}" th:text="'Đề xuất bởi ' + ${dong.NguoiDeXuat}"></small>
+                        </td>
+                        <td><strong th:text="${dong.TenGoc}"></strong><small class="audit-secondary" th:text="${dong.MaBai}"></small></td>
+                        <td><div class="audit-change">
+                            <div class="audit-value">
+                                <span class="audit-value-label">Trước</span>
+                                <span th:text="${dong.ViCu ?: 'Chưa liên kết'}"></span>
+                                <small class="audit-secondary" th:if="${dong.MaCu}" th:text="${dong.MaCu}"></small>
+                            </div>
+                            <span aria-hidden="true">→</span>
+                            <div class="audit-value audit-value--new">
+                                <span class="audit-value-label">Sau</span>
+                                <strong th:text="${dong.ViMoi ?: 'Chưa liên kết'}"></strong>
+                                <small class="audit-secondary" th:if="${dong.MaMoi}" th:text="${dong.MaMoi}"></small>
+                            </div>
+                        </div></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(lichSu)}"><td colspan="4" class="audit-empty">Chưa có thay đổi phù hợp.</td></tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>
