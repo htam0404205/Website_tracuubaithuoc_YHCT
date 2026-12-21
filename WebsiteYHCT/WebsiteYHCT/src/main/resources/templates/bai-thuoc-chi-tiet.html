@@ -54,12 +54,12 @@
                 <div class="info-grid">
                     <div>
                         <small>BỆNH DANH YHCT</small>
-                        <strong th:text="${bt.tenBenhDanh()}"></strong>
+                        <strong th:text="${#strings.isEmpty(bt.tenBenhDanh()) ? 'Chưa phân loại' : bt.tenBenhDanh()}"></strong>
                         <span class="muted" th:text="${bt.maBenhDanh()}"></span>
                     </div>
                     <div>
                         <small>THỂ LÂM SÀNG</small>
-                        <strong th:text="${bt.tenTheLamSang()}"></strong>
+                        <strong th:text="${#strings.isEmpty(bt.tenTheLamSang()) ? 'Chưa chọn thể' : bt.tenTheLamSang()}"></strong>
                         <span class="muted" th:text="${bt.maTheLamSang()}"></span>
                     </div>
                 </div>
@@ -74,7 +74,28 @@
                     <span class="num">02</span> Thành phần bài thuốc
                     <span class="count" th:if="${bt.thanhPhanNguyenVan() == null}" th:text="${#lists.size(bt.thanhPhan())} + ' vị thuốc'"></span>
                 </h2>
-                <table class="ing-table">
+                <div th:if="${!#lists.isEmpty(phuongNguyenVan)}">
+                    <h3>Các phương theo nguồn sách</h3>
+                    <section th:each="p : ${phuongNguyenVan}" class="source-card">
+                        <h4 th:text="${p.ten()}"></h4>
+                        <table class="ing-table" th:attr="aria-label=${p.ten()}">
+                            <thead><tr><th scope="col">STT</th><th scope="col">Thành phần</th></tr></thead>
+                            <tbody>
+                                <tr th:each="ten, dong : ${p.thanhPhan()}">
+                                    <td th:text="${dong.count}"></td>
+                                    <td th:text="${ten}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="muted" th:if="${!#strings.isEmpty(p.ghiChu())}" th:text="${p.ghiChu()}"></p>
+                    </section>
+                </div>
+                <details th:if="${!#lists.isEmpty(phuongNguyenVan) and !#lists.isEmpty(bt.thanhPhan())}">
+                    <summary>Xem các dòng đối chiếu vị thuốc</summary>
+                    <div th:replace="~{:: bangThanhPhan}"></div>
+                </details>
+                <th:block th:if="${#lists.isEmpty(phuongNguyenVan)}">
+                <table class="ing-table" th:fragment="bangThanhPhan" th:if="${!#lists.isEmpty(bt.thanhPhan()) or bt.thanhPhanNguyenVan() != null or #lists.isEmpty(cacPhuong)}">
                     <thead>
                         <tr><th>STT</th><th>Vị thuốc</th><th>Thông tin tra cứu</th><th></th></tr>
                     </thead>
@@ -88,13 +109,13 @@
                                    th:href="@{/vi-thuoc/{id}(id=${t.viThuocId()})}">Xem vị thuốc ↗</a>
                             </td>
                         </tr>
-                        <tr th:if="${bt.thanhPhanNguyenVan() != null}">
+                        <tr th:if="${bt.thanhPhanNguyenVan() != null and #lists.isEmpty(phuongNguyenVan)}">
                             <td colspan="4">
                                 <strong>Thành phần theo nguồn đối chiếu</strong>
                                 <p style="white-space:pre-wrap" th:text="${bt.thanhPhanNguyenVan()}"></p>
                             </td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(bt.thanhPhan()) and bt.thanhPhanNguyenVan() == null}">
+                        <tr th:if="${#lists.isEmpty(bt.thanhPhan()) and bt.thanhPhanNguyenVan() == null and #lists.isEmpty(cacPhuong)}">
                             <td colspan="4" class="muted">Bài thuốc này chưa có thành phần được ghi nhận.</td>
                         </tr>
                     </tbody>
